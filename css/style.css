@@ -1039,8 +1039,8 @@
 
 .mkulima-logo img {
     display: block;
-    width: 88px;
-    height: 88px;
+    width: 138px;
+    height: 78px;
     object-fit: contain;
 }
 
@@ -1049,8 +1049,8 @@
 }
 
 .sticky-header .mkulima-logo img {
-    width: 60px;
-    height: 60px;
+    width: 112px;
+    height: 64px;
 }
 
 .mkulima-priorities h4 {
@@ -1537,7 +1537,15 @@
   }
 
   .banner-section.two .swiper-slide:before {
-      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: auto;
+      content: "";
+      background: linear-gradient(90deg, rgba(10, 26, 19, 0.82) 0%, rgba(10, 26, 19, 0.62) 48%, rgba(10, 26, 19, 0.2) 100%), linear-gradient(0deg, rgba(10, 26, 19, 0.2), transparent 48%);
+      opacity: 1;
+      transform: none;
   }
 
  @keyframes mkulima-hero-image-grow {
@@ -1622,6 +1630,91 @@
      -ms-transform: translateY(-20px);
      transform: translateY(-20px);
      margin-bottom: 30px;
+ }
+
+ .banner-section.two .content-box .hero-typing-heading {
+     max-width: 1100px;
+     font-size: clamp(2.1rem, 5vw, 4.5rem);
+     line-height: 1.12;
+ }
+
+ .banner-section.two .content-box h1,
+ .banner-section.two .content-box .hero-heading {
+     max-width: 900px;
+     text-wrap: balance;
+ }
+
+ .banner-section.two h4 {
+     max-width: min(100%, 46ch);
+     width: fit-content;
+     padding-left: 12px;
+     border-left: 3px solid var(--thm-primary);
+     color: rgba(255, 255, 255, 0.94);
+     letter-spacing: 0.06em;
+     text-transform: uppercase;
+     text-wrap: balance;
+ }
+
+ .banner-section.two .content-box .text {
+     max-width: 46ch;
+     font-size: clamp(1rem, 1.35vw, 1.125rem);
+     line-height: 1.6;
+     text-wrap: pretty;
+ }
+
+ .banner-section.two .link-box {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 12px;
+     padding-top: 26px;
+ }
+
+ .banner-section.two .link-box a,
+ .banner-section.two .link-box a.right-btn {
+     display: inline-flex;
+     min-height: 52px;
+     align-items: center;
+     justify-content: center;
+     margin: 0;
+     border-radius: 4px;
+     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+     transition: background-color 250ms ease, color 250ms ease, transform 250ms ease, box-shadow 250ms ease;
+ }
+
+ .banner-section.two .link-box a:hover {
+     transform: translateY(-2px);
+     box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
+ }
+
+ .banner-section.two .banner-slider-control {
+     width: 52px;
+     height: 52px;
+     line-height: 50px;
+     margin-right: 24px;
+     margin-left: 24px;
+     border: 1px solid rgba(255, 255, 255, 0.45);
+     background: rgba(10, 26, 19, 0.42);
+     backdrop-filter: blur(6px);
+ }
+
+ .banner-section.two .banner-slider-control:hover {
+     background: var(--thm-primary);
+ }
+
+ .hero-typing-output:after {
+     content: "|";
+     color: var(--thm-primary);
+     animation: hero-typing-caret 0.8s steps(1, end) infinite;
+ }
+
+ @keyframes hero-typing-caret {
+     50% { opacity: 0; }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+     .hero-typing-output:after {
+         animation: none;
+     }
  }
  
  .banner-section .swiper-slide-active .content-box h1,
@@ -5289,14 +5382,15 @@
 
 @media only screen and (max-width: 767px) {
     .banner-section.two {
-        height: 520px;
+        height: clamp(640px, calc(100vh - 92px), 780px);
+        height: clamp(640px, calc(100svh - 92px), 780px);
         overflow: hidden;
     }
 
     .banner-section.two .banner-slider,
     .banner-section.two .swiper-wrapper,
     .banner-section.two .swiper-slide {
-        height: 520px !important;
+        height: 100% !important;
     }
 
     .banner-section.two .swiper-slide,

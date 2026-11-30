@@ -33,6 +33,47 @@ headerStyle();
 function bannerSlider() {
 if ($(".banner-slider").length > 0) {
 
+    var activeTypingSlide = null;
+
+    function typeActiveHeroHeading() {
+        var activeSlide = document.querySelector('.banner-slider .swiper-slide-active');
+        if (activeSlide === activeTypingSlide) {
+            return;
+        }
+
+        clearTimeout(typingTimeout);
+        activeTypingSlide = activeSlide;
+        var heading = activeSlide && activeSlide.querySelector('[data-typing-text]');
+        if (!heading) {
+            return;
+        }
+
+        var output = heading.querySelector('.hero-typing-output');
+        var text = heading.getAttribute('data-typing-text');
+        var characterIndex = 0;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            output.textContent = text;
+            return;
+        }
+
+        output.textContent = '';
+
+        function typeNextCharacter() {
+            if (!activeSlide.classList.contains('swiper-slide-active')) {
+                return;
+            }
+
+            output.textContent = text.slice(0, ++characterIndex);
+            if (characterIndex < text.length) {
+                typingTimeout = setTimeout(typeNextCharacter, 35);
+            }
+        }
+
+        typeNextCharacter();
+    }
+
+    var typingTimeout;
+
     // Banner Slider
     var bannerSlider = new Swiper('.banner-slider', {
         preloadImages: false,
@@ -46,13 +87,23 @@ if ($(".banner-slider").length > 0) {
         parallax: false,
         effect: "slide",
         autoplay: {
-            delay: 3000,
+            delay: 5000,
             disableOnInteraction: false
         },
         navigation: {
             nextEl: '.banner-slider-button-next',
             prevEl: '.banner-slider-button-prev',
         },
+    });
+
+    typeActiveHeroHeading();
+    var typingObserver = new MutationObserver(function() {
+        typeActiveHeroHeading();
+    });
+    typingObserver.observe(document.querySelector('.banner-slider'), {
+        attributes: true,
+        attributeFilter: ['class'],
+        subtree: true
     });
 }
 
