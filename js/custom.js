@@ -74,19 +74,22 @@ if ($(".banner-slider").length > 0) {
 
     var typingTimeout;
 
+    var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var sliderElement = document.querySelector('.banner-slider');
+
     // Banner Slider
-    var bannerSlider = new Swiper('.banner-slider', {
+    var bannerSlider = new Swiper(sliderElement, {
         preloadImages: false,
         loop: true,
         grabCursor: true,
         centeredSlides: false,
         resistance: true,
         resistanceRatio: 0.6,
-        speed: 1400,
+        speed: prefersReducedMotion ? 0 : 1400,
         spaceBetween: 0,
         parallax: false,
         effect: "slide",
-        autoplay: {
+        autoplay: prefersReducedMotion ? false : {
             delay: 5000,
             disableOnInteraction: false
         },
@@ -96,11 +99,58 @@ if ($(".banner-slider").length > 0) {
         },
     });
 
+    function updateBannerSlideAccessibility() {
+        var slides = Array.from(sliderElement.querySelectorAll('.swiper-slide'));
+        var originalSlides = slides.filter(function(slide) {
+            return !slide.classList.contains('swiper-slide-duplicate');
+        });
+
+        slides.forEach(function(slide) {
+            var isActive = slide.classList.contains('swiper-slide-active');
+            var slideIndexAttribute = slide.getAttribute('data-swiper-slide-index');
+            var slideIndex = slideIndexAttribute === null ? -1 : Number(slideIndexAttribute);
+            if (!Number.isInteger(slideIndex) || slideIndex < 0) {
+                slideIndex = originalSlides.indexOf(slide);
+            }
+
+            slide.setAttribute('role', 'group');
+            slide.setAttribute('aria-roledescription', 'slide');
+            slide.setAttribute('aria-label', 'Slide ' + (slideIndex + 1) + ' of ' + originalSlides.length);
+            slide.inert = !isActive;
+            if (isActive) slide.removeAttribute('aria-hidden');
+            else slide.setAttribute('aria-hidden', 'true');
+        });
+    }
+
+    var autoplayControl = document.querySelector('.banner-slider-button-toggle');
+    if (autoplayControl && bannerSlider.autoplay) {
+        var autoplayIsRunning = !prefersReducedMotion;
+        var autoplayIcon = autoplayControl.querySelector('i');
+
+        function updateAutoplayControl() {
+            autoplayControl.setAttribute('aria-label', autoplayIsRunning ? 'Pause slideshow' : 'Start slideshow');
+            autoplayIcon.classList.toggle('fa-pause', autoplayIsRunning);
+            autoplayIcon.classList.toggle('fa-play', !autoplayIsRunning);
+        }
+
+        updateAutoplayControl();
+        autoplayControl.addEventListener('click', function() {
+            autoplayIsRunning = !autoplayIsRunning;
+            if (autoplayIsRunning) bannerSlider.autoplay.start();
+            else bannerSlider.autoplay.stop();
+            updateAutoplayControl();
+        });
+    } else if (autoplayControl) {
+        autoplayControl.hidden = true;
+    }
+
+    updateBannerSlideAccessibility();
     typeActiveHeroHeading();
     var typingObserver = new MutationObserver(function() {
+        updateBannerSlideAccessibility();
         typeActiveHeroHeading();
     });
-    typingObserver.observe(document.querySelector('.banner-slider'), {
+    typingObserver.observe(sliderElement, {
         attributes: true,
         attributeFilter: ['class'],
         subtree: true
@@ -132,8 +182,9 @@ function sortableMasonry() {
         });
 
         // Isotope Filter 
-        $filter.find('li').on('click', function(){
-            var selector = $(this).attr('data-filter');
+        $filter.find('.filter').on('click', function(){
+            var filterButton = $(this);
+            var selector = filterButton.attr('data-filter');
 
             $container.isotope({ 
                 filter	: selector,
@@ -143,12 +194,15 @@ function sortableMasonry() {
                     queue	: false
                 }
             });
+            filterButton.closest('li').addClass('active').siblings().removeClass('active');
+            $filter.find('.filter').attr('aria-pressed', 'false');
+            filterButton.attr('aria-pressed', 'true');
             return false;
         });
 
 
         winDow.on('resize', function(){
-            var selector = $filter.find('li.active').attr('data-filter');
+            var selector = $filter.find('.filter[aria-pressed="true"]').attr('data-filter');
 
             $container.isotope({ 
                 filter	: selector,
@@ -162,15 +216,6 @@ function sortableMasonry() {
         });
 
 
-        var filterItemA	= $('.filter-btns li');
-
-        filterItemA.on('click', function(){
-            var $this = $(this);
-            if ( !$this.hasClass('active')) {
-                filterItemA.removeClass('active');
-                $this.addClass('active');
-            }
-        });          
     }
     if ($('.sortable-masonry-two').length) {
         var $container = $('.sortable-masonry-two .items-container').isotope({
@@ -292,45 +337,94 @@ if($('.mobile-menu').length){
 
     var animButton = $(".mobile-nav-toggler"),
         mobileMneu = $(".mobile-menu"),
-        navOverlay = $(".nav-overlay");
+        mobileMenuClose = mobileMneu.find(".mobile-menu-close"),
+        navOverlay = $(".nav-overlay"),
+        mobileMenuHeader = mobileMneu.closest(".main-header"),
+        mobileMenuWrapper = mobileMneu.closest(".wrapper_box"),
+        mobileMenuBackground = mobileMenuWrapper.children().not(mobileMenuHeader)
+            .add(mobileMenuHeader.children().not(mobileMneu).not(navOverlay));
 
     animButton.attr({
-        role: "button",
-        tabindex: "0",
         "aria-label": "Open navigation menu",
         "aria-expanded": "false"
     });
 
+    function setMobileMenuBackgroundInert(isInert) {
+        mobileMenuBackground.each(function() {
+            this.inert = isInert;
+        });
+    }
+
+    function mobileMenuFocusableElements() {
+        return mobileMneu.find(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ).filter(":visible");
+    }
+
     function showMenu() {
+        $("body").addClass("mobile-menu-visible");
+        setMobileMenuBackgroundInert(true);
         mobileMneu.removeClass("close-menu");
+        mobileMneu.attr("aria-hidden", "false");
         animButton.attr({
             "aria-label": "Close navigation menu",
             "aria-expanded": "true"
         });
+        mobileMenuFocusableElements().first().trigger("focus");
         navOverlay.fadeIn(500);
     }
 
-    function hideMenu() {
+    function hideMenu(returnFocus) {
+        $("body").removeClass("mobile-menu-visible");
         mobileMneu.addClass("close-menu");
+        mobileMneu.attr("aria-hidden", "true");
         animButton.attr({
             "aria-label": "Open navigation menu",
             "aria-expanded": "false"
         });
         navOverlay.fadeOut(500);
+        setMobileMenuBackgroundInert(false);
+        if (returnFocus) {
+            animButton.filter(":visible").first().trigger("focus");
+        }
     }
+    mobileMenuClose.on("click", function() {
+        hideMenu(true);
+    });
     animButton.on("click", function() {
         if (mobileMneu.hasClass("close-menu")) showMenu();
         else hideMenu();
     });
-    animButton.on("keydown", function(event) {
-        if (event.key === "Enter" || event.key === " ") {
+    mobileMneu.find("a").on("click", function() {
+        hideMenu(false);
+    });
+    mobileMneu.on("keydown", function(event) {
+        if (event.key !== "Tab") return;
+
+        var focusable = mobileMenuFocusableElements();
+        var first = focusable[0];
+        var last = focusable[focusable.length - 1];
+        if (!first) {
             event.preventDefault();
-            $(this).trigger("click");
+            return;
+        }
+
+        if (event.shiftKey && (document.activeElement === first || !mobileMneu[0].contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !mobileMneu[0].contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
         }
     });
     navOverlay.on("click", function() {
-        hideMenu();
+        hideMenu(true);
         $(".anim-menu-btn").toggleClass("anim-menu-btn--state-b");
+    });
+    $(document).on("keydown", function(event) {
+        if (event.key === "Escape" && $("body").hasClass("mobile-menu-visible")) {
+            hideMenu(true);
+        }
     });
 }
 
@@ -433,7 +527,7 @@ if($('.scroll-to-target').length){
        // animate
        $('html, body').animate({
            scrollTop: $(target).offset().top
-         }, 1500);
+         }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500);
 
     });
 }
@@ -532,13 +626,47 @@ if (document.querySelector('.mkulima-contact-form')) {
     
 // Testimonials One Carousel
 if ($(".testimonials-one-carousel").length) {
-    $(".testimonials-one-carousel").owlCarousel({
+    var testimonialCarousel = $(".testimonials-one-carousel");
+    var testimonialToggle = document.querySelector(".mkulima-testimonials-toggle");
+    var motionPreference = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    var testimonialAutoplay = !(motionPreference && motionPreference.matches);
+
+    function updateTestimonialSlides() {
+        testimonialCarousel.find(".owl-item").each(function() {
+            var isAccessible = $(this).hasClass("active");
+            this.inert = !isAccessible;
+            this.setAttribute("aria-hidden", String(!isAccessible));
+            if (isAccessible) {
+                this.setAttribute("role", "group");
+                this.setAttribute("aria-roledescription", "slide");
+            }
+        });
+        testimonialCarousel.find(".owl-dot").each(function(index) {
+            this.setAttribute("aria-label", "Show commitment " + (index + 1));
+            if ($(this).hasClass("active")) this.setAttribute("aria-current", "true");
+            else this.removeAttribute("aria-current");
+        });
+    }
+
+    function updateTestimonialToggle() {
+        if (!testimonialToggle) return;
+        var label = testimonialAutoplay ? "Pause testimonials" : "Play testimonials";
+        testimonialToggle.textContent = label;
+        testimonialToggle.setAttribute("aria-label", label);
+    }
+
+    testimonialCarousel.on(
+        "initialized.owl.carousel translated.owl.carousel refreshed.owl.carousel",
+        updateTestimonialSlides
+    );
+    testimonialCarousel.owlCarousel({
         loop: true,
         margin: 30,
         nav: false,
         smartSpeed: 500,
         autoHeight: false,
-        autoplay: true,
+        autoplay: testimonialAutoplay,
+        autoplayHoverPause: true,
         dots: true,
         autoplayTimeout: 10000,
         navText: [
@@ -563,6 +691,32 @@ if ($(".testimonials-one-carousel").length) {
             },
         },
     });
+
+    updateTestimonialSlides();
+    updateTestimonialToggle();
+    testimonialCarousel.on("focusin", function() {
+        if (testimonialAutoplay) {
+            testimonialAutoplay = false;
+            testimonialCarousel.trigger("stop.owl.autoplay");
+            updateTestimonialToggle();
+        }
+    });
+    if (testimonialToggle) {
+        testimonialToggle.addEventListener("click", function() {
+            testimonialAutoplay = !testimonialAutoplay;
+            testimonialCarousel.trigger(testimonialAutoplay ? "play.owl.autoplay" : "stop.owl.autoplay", [10000]);
+            updateTestimonialToggle();
+        });
+    }
+    if (motionPreference && motionPreference.addEventListener) {
+        motionPreference.addEventListener("change", function(event) {
+            if (event.matches && testimonialAutoplay) {
+                testimonialAutoplay = false;
+                testimonialCarousel.trigger("stop.owl.autoplay");
+                updateTestimonialToggle();
+            }
+        });
+    }
 }
 
 
@@ -697,7 +851,114 @@ if($('.wow').length){
     wow.init();
 }
 
+if (!document.querySelector('.mkulima-smart')) {
+    var smartWidget = document.createElement('div');
+    smartWidget.className = 'mkulima-smart';
+    smartWidget.innerHTML = [
+        '<section class="mkulima-smart-panel" id="mkulima-smart-panel" aria-label="Mkulima Smart assistant" hidden>',
+        '  <header class="mkulima-smart-header">',
+        '    <div><h2>Mkulima Smart</h2><p>MkulimaFresh site assistant</p></div>',
+        '    <button class="mkulima-smart-close" type="button" aria-label="Close Mkulima Smart">&times;</button>',
+        '  </header>',
+        '  <div class="mkulima-smart-messages" role="log" aria-live="polite" aria-relevant="additions">',
+        '    <p class="mkulima-smart-message is-assistant">Hello! I can help with MkulimaFresh products, services, location and enquiries. What would you like to know?</p>',
+        '  </div>',
+        '  <div class="mkulima-smart-suggestions" aria-label="Suggested questions">',
+        '    <button type="button">What do you make?</button>',
+        '    <button type="button">Where do you serve?</button>',
+        '    <button type="button">How can I contact you?</button>',
+        '  </div>',
+        '  <form class="mkulima-smart-form">',
+        '    <label class="mkulima-smart-sr-only" for="mkulima-smart-question">Ask Mkulima Smart</label>',
+        '    <input id="mkulima-smart-question" name="question" type="text" maxlength="500" placeholder="Type your question..." autocomplete="off" required>',
+        '    <button type="submit">Send</button>',
+        '  </form>',
+        '  <p class="mkulima-smart-note">Answers use information on this website. For details or a quote, <a href="https://wa.me/255784382828?text=Hello%20MkulimaFresh%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">chat with our team on WhatsApp</a>.</p>',
+        '</section>',
+        '<button class="mkulima-smart-toggle" type="button" aria-expanded="false" aria-controls="mkulima-smart-panel">Ask Mkulima Smart</button>'
+    ].join('');
+    document.body.appendChild(smartWidget);
 
+    var smartPanel = smartWidget.querySelector('.mkulima-smart-panel');
+    var smartToggle = smartWidget.querySelector('.mkulima-smart-toggle');
+    var smartClose = smartWidget.querySelector('.mkulima-smart-close');
+    var smartForm = smartWidget.querySelector('.mkulima-smart-form');
+    var smartInput = smartWidget.querySelector('#mkulima-smart-question');
+    var smartMessages = smartWidget.querySelector('.mkulima-smart-messages');
+
+    function setSmartOpen(isOpen) {
+        smartPanel.hidden = !isOpen;
+        smartToggle.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) smartInput.focus();
+        else smartToggle.focus();
+    }
+
+    function addSmartMessage(text, sender) {
+        var message = document.createElement('p');
+        message.className = 'mkulima-smart-message is-' + sender;
+        message.textContent = text;
+        smartMessages.appendChild(message);
+        smartMessages.scrollTop = smartMessages.scrollHeight;
+    }
+
+    function smartReply(question) {
+        var text = question.toLowerCase();
+        if (/\b(hi|hello|habari|hey)\b/.test(text)) {
+            return 'Hello! Ask me about our furniture, beekeeping, honey, prefab buildings, biogas or service area.';
+        }
+        if (/\b(where|location|located|based|serve|area|mbeya|iringa|mafinga|southern highlands)\b/.test(text)) {
+            return 'MkulimaFresh is based in Mafinga, Iringa, and serves customers in Mbeya and across Tanzania’s Southern Highlands.';
+        }
+        if (/\b(price|prices|cost|quote|quotation|buy|order)\b/.test(text)) {
+            return 'Prices and availability depend on the product and project. Tell our team what you need for a current quote: call 0784382828 or email mkulimafresh@gmail.com.';
+        }
+        if (/\b(contact|phone|email|call|whatsapp|reach)\b/.test(text)) {
+            return 'You can call 0784382828 or email mkulimafresh@gmail.com. Use the WhatsApp link below to message our team.';
+        }
+        if (/\b(furniture|woodwork|wood|decor|décor|timber|residue|waste)\b/.test(text)) {
+            return 'We make custom furniture and wood décor, and add value to recoverable timber and wood off-cuts. Share your project details with our team for options and a quote.';
+        }
+        if (/\b(bee|bees|beehive|beehives|beekeep|apiary|honey)\b/.test(text)) {
+            return 'MkulimaFresh supports responsible beekeeping with durable beehives, natural honey and other bee products.';
+        }
+        if (/\b(prefab|prefabricated|house|building|lodge)\b/.test(text)) {
+            return 'We offer prefab buildings and farm lodges. Contact our team to discuss your location, requirements and a project quote.';
+        }
+        if (/\b(biogas|bio.?slurry|energy|renewable)\b/.test(text)) {
+            return 'We work on biogas systems and provide advice about using bio-slurry. Contact our team to discuss a suitable solution.';
+        }
+        if (/\b(job|jobs|career|careers|work with)\b/.test(text)) {
+            return 'For work, skills or partnership enquiries, please email mkulimafresh@gmail.com or call 0784382828.';
+        }
+        return 'I can help with MkulimaFresh furniture and woodwork, beekeeping and honey, prefab buildings, biogas, service areas and contact details. For another question, email mkulimafresh@gmail.com or call 0784382828.';
+    }
+
+    smartToggle.addEventListener('click', function() {
+        setSmartOpen(smartPanel.hidden);
+    });
+    smartClose.addEventListener('click', function() {
+        setSmartOpen(false);
+    });
+    smartWidget.addEventListener('click', function(event) {
+        var suggestion = event.target.closest('.mkulima-smart-suggestions button');
+        if (suggestion) {
+            smartInput.value = suggestion.textContent;
+            smartForm.requestSubmit();
+        }
+    });
+    smartForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        var question = smartInput.value.trim();
+        if (!question) return;
+        addSmartMessage(question, 'visitor');
+        addSmartMessage(smartReply(question), 'assistant');
+        smartInput.value = '';
+        smartInput.focus();
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && !smartPanel.hidden) setSmartOpen(false);
+    });
+}
 
 /* ==========================================================================
    When document is Scrollig, do

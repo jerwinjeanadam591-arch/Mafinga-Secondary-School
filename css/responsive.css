@@ -1713,3 +1713,21 @@ main-header.two .header_top {
 .biogas-service-visual i {
     font-size: 4rem;
 }
+
+@media only screen and (max-width: 1024px) {
+    .banner-section.two .banner-slider-nav {
+        display: flex;
+        pointer-events: none;
+    }
+
+    .banner-section.two .banner-slider-button-toggle {
+        right: 12px;
+        bottom: 12px;
+        pointer-events: auto;
+    }
+
+    .banner-section.two .banner-slider-button-prev,
+    .banner-section.two .banner-slider-button-next {
+        display: none;
+    }
+}
