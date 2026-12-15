@@ -855,13 +855,13 @@ if (!document.querySelector('.mkulima-smart')) {
     var smartWidget = document.createElement('div');
     smartWidget.className = 'mkulima-smart';
     smartWidget.innerHTML = [
-        '<section class="mkulima-smart-panel" id="mkulima-smart-panel" aria-label="Mkulima Smart assistant" hidden>',
+        '<section class="mkulima-smart-panel" id="mkulima-smart-panel" aria-label="Mkulima Fresh assistant" hidden>',
         '  <header class="mkulima-smart-header">',
-        '    <div><h2>Mkulima Smart</h2><p>MkulimaFresh site assistant</p></div>',
-        '    <button class="mkulima-smart-close" type="button" aria-label="Close Mkulima Smart">&times;</button>',
+        '    <div><h2>Mkulima Fresh</h2><p>MkulimaFresh site assistant</p></div>',
+        '    <button class="mkulima-smart-close" type="button" aria-label="Close Mkulima Fresh">&times;</button>',
         '  </header>',
         '  <div class="mkulima-smart-messages" role="log" aria-live="polite" aria-relevant="additions">',
-        '    <p class="mkulima-smart-message is-assistant">Hello! I can help with MkulimaFresh products, services, location and enquiries. What would you like to know?</p>',
+        '    <p class="mkulima-smart-message is-assistant">Hi there! I am MkulimaFresh’s website assistant. I can help with information published on this site. What would you like to know?</p>',
         '  </div>',
         '  <div class="mkulima-smart-suggestions" aria-label="Suggested questions">',
         '    <button type="button">What do you make?</button>',
@@ -869,13 +869,13 @@ if (!document.querySelector('.mkulima-smart')) {
         '    <button type="button">How can I contact you?</button>',
         '  </div>',
         '  <form class="mkulima-smart-form">',
-        '    <label class="mkulima-smart-sr-only" for="mkulima-smart-question">Ask Mkulima Smart</label>',
+        '    <label class="mkulima-smart-sr-only" for="mkulima-smart-question">Ask Mkulima Fresh</label>',
         '    <input id="mkulima-smart-question" name="question" type="text" maxlength="500" placeholder="Type your question..." autocomplete="off" required>',
         '    <button type="submit">Send</button>',
         '  </form>',
         '  <p class="mkulima-smart-note">Answers use information on this website. For details or a quote, <a href="https://wa.me/255784382828?text=Hello%20MkulimaFresh%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">chat with our team on WhatsApp</a>.</p>',
         '</section>',
-        '<button class="mkulima-smart-toggle" type="button" aria-expanded="false" aria-controls="mkulima-smart-panel">Ask Mkulima Smart</button>'
+        '<button class="mkulima-smart-toggle" type="button" aria-expanded="false" aria-controls="mkulima-smart-panel">Ask Mkulima Fresh</button>'
     ].join('');
     document.body.appendChild(smartWidget);
 
@@ -903,34 +903,75 @@ if (!document.querySelector('.mkulima-smart')) {
 
     function smartReply(question) {
         var text = question.toLowerCase();
-        if (/\b(hi|hello|habari|hey)\b/.test(text)) {
-            return 'Hello! Ask me about our furniture, beekeeping, honey, prefab buildings, biogas or service area.';
+        var replies = [];
+        var greeting = /\b(hi|hello|habari|hey|good morning|good afternoon|good evening)\b/.test(text);
+        var asksPrice = /\b(price|prices|cost|how much|quote|quotation|pricing)\b/.test(text);
+        var asksContact = /\b(contact|phone|email|call|whatsapp|reach)\b/.test(text);
+        var asksAvailability = /\b(available|availability|in stock|deliver|delivery|shipping|warranty|guarantee|payment|pay online|buy online|order online)\b/.test(text);
+        var asksPurchase = /\b(buy|purchase|order|shop|where can i get)\b/.test(text);
+        var asksWoodwork = /\b(furniture|woodwork|wood|decor|décor|timber|residue|off.?cuts|waste)\b/.test(text);
+        var asksBeekeeping = /\b(bee|bees|beehive|beehives|beekeep|apiary|honey)\b/.test(text);
+        var asksBuildings = /\b(prefab|prefabricated|house|building|lodge)\b/.test(text);
+        var asksBiogas = /\b(biogas|bio.?slurry|energy|renewable)\b/.test(text);
+        var asksLocation = /\b(where are you|where is (mkulimafresh|the company)|where do you (operate|serve)|location|located|based|address|office|service area|regions|areas do you serve|in tanzania|iringa|mafinga)\b/.test(text);
+        var asksGeneral = /\b(what is (mkulimafresh|mkulima fresh)|tell me about (mkulimafresh|the company)|who is (mkulimafresh|the company)|what do you do|what does (mkulimafresh|the company) do|what do you make|what do you offer|products|services)\b/.test(text);
+        var asksWork = /\b(job|jobs|career|careers|employment|skills|partnership|partner)\b/.test(text);
+        var asksHours = /\b(opening hours|business hours|closing time|when are you open|what time do you open|are you open|are you closed)\b/.test(text);
+        var asksIdentity = /\b(who are you|are you (a )?(real )?(person|human)|are you an ai)\b/.test(text);
+
+        if (asksIdentity) {
+            return 'I am MkulimaFresh’s website assistant, not a person. I answer using information published on this site and will let you know when a detail is not listed.';
         }
-        if (/\b(where|location|located|based|serve|area|mbeya|iringa|mafinga|southern highlands)\b/.test(text)) {
-            return 'MkulimaFresh is based in Mafinga, Iringa, and serves customers in Mbeya and across Tanzania’s Southern Highlands.';
+
+        if (asksLocation) {
+            replies.push('MkulimaFresh is based in Mafinga, Iringa.');
         }
-        if (/\b(price|prices|cost|quote|quotation|buy|order)\b/.test(text)) {
-            return 'Prices and availability depend on the product and project. Tell our team what you need for a current quote: call 0784382828 or email mkulimafresh@gmail.com.';
+        if (asksWoodwork) {
+            replies.push('For woodwork, MkulimaFresh makes custom furniture and wood décor, and adds value to recoverable timber and wood off-cuts.');
         }
-        if (/\b(contact|phone|email|call|whatsapp|reach)\b/.test(text)) {
-            return 'You can call 0784382828 or email mkulimafresh@gmail.com. Use the WhatsApp link below to message our team.';
+        if (asksBeekeeping) {
+            replies.push('MkulimaFresh offers durable beehives, natural honey and other bee products, and supports responsible beekeeping.');
         }
-        if (/\b(furniture|woodwork|wood|decor|décor|timber|residue|waste)\b/.test(text)) {
-            return 'We make custom furniture and wood décor, and add value to recoverable timber and wood off-cuts. Share your project details with our team for options and a quote.';
+        if (asksBuildings) {
+            replies.push('The website lists prefab houses and farm lodges among MkulimaFresh’s offerings.');
         }
-        if (/\b(bee|bees|beehive|beehives|beekeep|apiary|honey)\b/.test(text)) {
-            return 'MkulimaFresh supports responsible beekeeping with durable beehives, natural honey and other bee products.';
+        if (asksBiogas) {
+            replies.push('MkulimaFresh offers biogas systems and advice about using bio-slurry.');
         }
-        if (/\b(prefab|prefabricated|house|building|lodge)\b/.test(text)) {
-            return 'We offer prefab buildings and farm lodges. Contact our team to discuss your location, requirements and a project quote.';
+        if (asksGeneral && !asksWoodwork && !asksBeekeeping && !asksBuildings && !asksBiogas) {
+            replies.push('MkulimaFresh is based in Mafinga, Iringa. The website describes custom furniture and wood décor, beehives and honey, prefab houses and farm lodges, biogas systems and bio-slurry advice.');
         }
-        if (/\b(biogas|bio.?slurry|energy|renewable)\b/.test(text)) {
-            return 'We work on biogas systems and provide advice about using bio-slurry. Contact our team to discuss a suitable solution.';
+        if (asksPrice) {
+            replies.push('I do not see prices listed on the website, so I cannot give you an accurate figure. For a quote, call 0784382828 or email mkulimafresh@gmail.com.');
         }
-        if (/\b(job|jobs|career|careers|work with)\b/.test(text)) {
-            return 'For work, skills or partnership enquiries, please email mkulimafresh@gmail.com or call 0784382828.';
+        if (asksAvailability) {
+            replies.push('The website does not specify current stock or availability, delivery, payment or warranty details. Please contact the team to confirm: call 0784382828 or email mkulimafresh@gmail.com.');
         }
-        return 'I can help with MkulimaFresh furniture and woodwork, beekeeping and honey, prefab buildings, biogas, service areas and contact details. For another question, email mkulimafresh@gmail.com or call 0784382828.';
+        if (asksPurchase) {
+            replies.push('The website does not explain how to place an order or make a purchase. Contact the team at 0784382828 or mkulimafresh@gmail.com to ask about the product you need.');
+        }
+        if (asksHours) {
+            replies.push('I do not see business hours listed on the website. You can call 0784382828 or email mkulimafresh@gmail.com to check with the team.');
+        }
+        if (asksWork) {
+            replies.push('The website mentions employment and skills opportunities and welcomes partnership enquiries. You can reach the team at 0784382828 or mkulimafresh@gmail.com.');
+        }
+        if (asksContact && !asksPrice && !asksAvailability && !asksPurchase && !asksHours && !asksWork) {
+            replies.push('You can contact MkulimaFresh at 0784382828 or mkulimafresh@gmail.com. There is also a WhatsApp link below.');
+        }
+        if (greeting && replies.length) {
+            replies.unshift('Hello! ');
+        }
+        if (replies.length) {
+            return replies.join(' ');
+        }
+        if (/^(hi|hello|habari|hey|good morning|good afternoon|good evening)[\s,.!?]*$/.test(text)) {
+            return 'Hello! I can help with information about MkulimaFresh’s products, services, location and contact details. What would you like to know?';
+        }
+        if (/^(thank you|thanks|appreciate it)[\s,.!?]*$/.test(text)) {
+            return 'You are welcome! Let me know if you have another question about the information on this site.';
+        }
+        return 'I do not see that detail on this website, so I do not want to guess. I can help with furniture and woodwork, beekeeping and honey, prefab buildings, biogas, service areas or contact details. You can also reach the team at 0784382828 or mkulimafresh@gmail.com.';
     }
 
     smartToggle.addEventListener('click', function() {
