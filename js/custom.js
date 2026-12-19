@@ -65,7 +65,7 @@ if ($(".banner-slider").length > 0) {
 
             output.textContent = text.slice(0, ++characterIndex);
             if (characterIndex < text.length) {
-                typingTimeout = setTimeout(typeNextCharacter, 35);
+                typingTimeout = setTimeout(typeNextCharacter, 40);
             }
         }
 
@@ -76,6 +76,7 @@ if ($(".banner-slider").length > 0) {
 
     var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var sliderElement = document.querySelector('.banner-slider');
+    var sliderInteractionRegion = sliderElement.closest('.banner-section') || sliderElement;
 
     // Banner Slider
     var bannerSlider = new Swiper(sliderElement, {
@@ -89,7 +90,7 @@ if ($(".banner-slider").length > 0) {
         spaceBetween: 0,
         parallax: false,
         effect: "slide",
-        autoplay: prefersReducedMotion ? false : {
+        autoplay: {
             delay: 5000,
             disableOnInteraction: false
         },
@@ -97,7 +98,29 @@ if ($(".banner-slider").length > 0) {
             nextEl: '.banner-slider-button-next',
             prevEl: '.banner-slider-button-prev',
         },
+        pagination: {
+            el: '.hero-pagination',
+            clickable: true,
+            renderBullet: function(index, className) {
+                return '<button type="button" class="' + className + '" aria-label="Go to slide ' + (index + 1) + '"><span></span></button>';
+            }
+        },
     });
+
+    function loadHeroSlideBackground(slide) {
+        var imagePath = slide && slide.getAttribute('data-hero-background');
+        if (!imagePath) {
+            return;
+        }
+
+        slide.style.backgroundImage = 'url("' + imagePath.replace(/"/g, '%22') + '")';
+        slide.removeAttribute('data-hero-background');
+    }
+
+    function loadNearbyHeroBackgrounds() {
+        loadHeroSlideBackground(sliderElement.querySelector('.swiper-slide-active'));
+        loadHeroSlideBackground(sliderElement.querySelector('.swiper-slide-next'));
+    }
 
     function updateBannerSlideAccessibility() {
         var slides = Array.from(sliderElement.querySelectorAll('.swiper-slide'));
@@ -124,29 +147,78 @@ if ($(".banner-slider").length > 0) {
 
     var autoplayControl = document.querySelector('.banner-slider-button-toggle');
     if (autoplayControl && bannerSlider.autoplay) {
-        var autoplayIsRunning = !prefersReducedMotion;
+        var autoplayIsEnabled = !prefersReducedMotion;
+        var pointerIsInside = false;
+        var focusIsInside = false;
         var autoplayIcon = autoplayControl.querySelector('i');
 
         function updateAutoplayControl() {
-            autoplayControl.setAttribute('aria-label', autoplayIsRunning ? 'Pause slideshow' : 'Start slideshow');
-            autoplayIcon.classList.toggle('fa-pause', autoplayIsRunning);
-            autoplayIcon.classList.toggle('fa-play', !autoplayIsRunning);
+            autoplayControl.setAttribute('aria-label', autoplayIsEnabled ? 'Pause slideshow' : 'Start slideshow');
+            autoplayIcon.classList.toggle('fa-pause', autoplayIsEnabled);
+            autoplayIcon.classList.toggle('fa-play', !autoplayIsEnabled);
         }
 
-        updateAutoplayControl();
-        autoplayControl.addEventListener('click', function() {
-            autoplayIsRunning = !autoplayIsRunning;
-            if (autoplayIsRunning) bannerSlider.autoplay.start();
-            else bannerSlider.autoplay.stop();
+        function syncAutoplay() {
+            if (autoplayIsEnabled && !pointerIsInside && !focusIsInside) {
+                bannerSlider.autoplay.start();
+            } else {
+                bannerSlider.autoplay.stop();
+            }
             updateAutoplayControl();
+        }
+
+        sliderInteractionRegion.addEventListener('mouseenter', function() {
+            pointerIsInside = true;
+            syncAutoplay();
         });
+        sliderInteractionRegion.addEventListener('mouseleave', function() {
+            pointerIsInside = false;
+            syncAutoplay();
+        });
+        sliderInteractionRegion.addEventListener('focusin', function() {
+            focusIsInside = true;
+            syncAutoplay();
+        });
+        sliderInteractionRegion.addEventListener('focusout', function(event) {
+            if (!event.relatedTarget || !sliderInteractionRegion.contains(event.relatedTarget)) {
+                focusIsInside = false;
+                syncAutoplay();
+            }
+        });
+        autoplayControl.addEventListener('click', function() {
+            autoplayIsEnabled = !autoplayIsEnabled;
+            syncAutoplay();
+        });
+
+        var motionPreference = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motionPreference && motionPreference.addEventListener) {
+            motionPreference.addEventListener('change', function(event) {
+                if (event.matches) {
+                    autoplayIsEnabled = false;
+                    clearTimeout(typingTimeout);
+                    var activeHeading = sliderElement.querySelector('.swiper-slide-active [data-typing-text]');
+                    if (activeHeading) {
+                        var output = activeHeading.querySelector('.hero-typing-output');
+                        if (output) {
+                            output.textContent = activeHeading.getAttribute('data-typing-text');
+                        }
+                    }
+                }
+                syncAutoplay();
+            });
+        }
+
+        syncAutoplay();
     } else if (autoplayControl) {
         autoplayControl.hidden = true;
     }
 
+    bannerSlider.on('slideChangeTransitionStart', loadNearbyHeroBackgrounds);
+    loadNearbyHeroBackgrounds();
     updateBannerSlideAccessibility();
     typeActiveHeroHeading();
     var typingObserver = new MutationObserver(function() {
+        loadNearbyHeroBackgrounds();
         updateBannerSlideAccessibility();
         typeActiveHeroHeading();
     });
@@ -578,45 +650,58 @@ if($('.count-box').length){
     },{accY: 0});
 }
 
-if (document.querySelector('.mkulima-contact-form')) {
-    document.querySelectorAll('.mkulima-contact-form').forEach(function(form) {
+if (document.querySelector('.jasiri-contact-form')) {
+    document.querySelectorAll('.jasiri-contact-form').forEach(function(form) {
         form.addEventListener('submit', function(event) {
             event.preventDefault();
-            var status = form.querySelector('.mkulima-form-status');
+            var status = form.querySelector('.jasiri-form-status');
+            var statusMessage = status && status.querySelector('[data-form-status-text]');
+            var fallbackLink = status && status.querySelector('[data-whatsapp-fallback]');
             var name = form.querySelector('input[name="name"]').value.trim();
             var phone = form.querySelector('input[name="phone"]').value.trim();
-            var email = form.querySelector('input[name="email"]').value.trim();
             var project = form.querySelector('textarea[name="project"]').value.trim();
-            var destination = event.submitter && event.submitter.value;
+            var destination = event.submitter ? event.submitter.value : 'whatsapp';
+
+            function updateFormStatus(message) {
+                if (statusMessage) {
+                    statusMessage.textContent = message;
+                }
+                if (fallbackLink) {
+                    fallbackLink.hidden = true;
+                    fallbackLink.removeAttribute('href');
+                }
+            }
 
             if (!name || !phone || !project) {
-                if (status) {
-                    status.textContent = 'Please provide your name, phone number, and project details before sending your enquiry.';
-                }
+                updateFormStatus('Please provide your name, phone number, and enquiry details before sending.');
+                return;
+            }
+
+            if (!/^[+0-9(). -]{7,20}$/.test(phone) || phone.replace(/\D/g, '').length < 7) {
+                updateFormStatus('Enter a valid phone number using 7 to 20 digits or phone symbols.');
                 return;
             }
 
             var message = encodeURIComponent(
-                    'Name: ' + name + '\n' +
-                    'Phone: ' + phone + '\n' +
-                    'Email: ' + (email || 'Not provided') + '\n\n' +
-                    'Project details:\n' + project
-                );
-            var subject = encodeURIComponent('Project enquiry from ' + name);
+                'Name: ' + name + '\n' +
+                'Phone: ' + phone + '\n' +
+                'Enquiry details:\n' + project
+            );
 
             if (destination === 'whatsapp') {
-                window.location.href = 'https://wa.me/255784382828?text=' + message;
+                var whatsappUrl = 'https://wa.me/255764830663?text=' + message;
+                if (fallbackLink) {
+                    fallbackLink.href = whatsappUrl;
+                    fallbackLink.hidden = false;
+                }
+                if (statusMessage) {
+                    statusMessage.textContent = 'Your message is ready in WhatsApp. Review it there and tap Send to submit. If it did not open, use the link below.';
+                }
+                window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                 return;
             }
 
-            if (destination === 'email') {
-                window.location.href = 'mailto:mkulimafresh@gmail.com?subject=' + subject + '&body=' + message;
-                return;
-            }
-
-            if (status) {
-                status.textContent = 'Choose WhatsApp or email to send your quote request.';
-            }
+            updateFormStatus('Choose WhatsApp to send your enquiry.');
         });
     });
 }
@@ -627,7 +712,7 @@ if (document.querySelector('.mkulima-contact-form')) {
 // Testimonials One Carousel
 if ($(".testimonials-one-carousel").length) {
     var testimonialCarousel = $(".testimonials-one-carousel");
-    var testimonialToggle = document.querySelector(".mkulima-testimonials-toggle");
+    var testimonialToggle = document.querySelector(".jasiri-testimonials-toggle");
     var motionPreference = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
     var testimonialAutoplay = !(motionPreference && motionPreference.matches);
 
@@ -675,10 +760,12 @@ if ($(".testimonials-one-carousel").length) {
         ],
         responsive: {
             0: {
-                items: 1,
+                items: 2,
+                margin: 10,
             },
             600: {
-                items: 1,
+                items: 2,
+                margin: 14,
             },
             800: {
                 items: 2,
@@ -724,7 +811,7 @@ if ($(".testimonials-one-carousel").length) {
     
 $(".brand-one-carousel").each(function() {
     var carousel = this;
-    if (carousel.classList.contains("mkulima-marquee")) {
+    if (carousel.classList.contains("jasiri-marquee")) {
         return;
     }
 
@@ -734,7 +821,7 @@ $(".brand-one-carousel").each(function() {
     }
 
     var track = document.createElement("div");
-    track.className = "mkulima-marquee-track";
+    track.className = "jasiri-marquee-track";
     items.forEach(function(item) {
         track.appendChild(item);
     });
@@ -753,7 +840,7 @@ $(".brand-one-carousel").each(function() {
 
     carousel.replaceChildren(track);
     carousel.classList.remove("owl-carousel");
-    carousel.classList.add("mkulima-marquee");
+    carousel.classList.add("jasiri-marquee");
 });
        
     
@@ -851,40 +938,40 @@ if($('.wow').length){
     wow.init();
 }
 
-if (!document.querySelector('.mkulima-smart')) {
+if (!document.querySelector('.jasiri-smart')) {
     var smartWidget = document.createElement('div');
-    smartWidget.className = 'mkulima-smart';
+    smartWidget.className = 'jasiri-smart';
     smartWidget.innerHTML = [
-        '<section class="mkulima-smart-panel" id="mkulima-smart-panel" aria-label="Mkulima Fresh assistant" hidden>',
-        '  <header class="mkulima-smart-header">',
-        '    <div><h2>Mkulima Fresh</h2><p>MkulimaFresh site assistant</p></div>',
-        '    <button class="mkulima-smart-close" type="button" aria-label="Close Mkulima Fresh">&times;</button>',
+        '<section class="jasiri-smart-panel" id="jasiri-smart-panel" aria-label="Mafinga Secondary School assistant" hidden>',
+        '  <header class="jasiri-smart-header">',
+        '    <div><h2>Mafinga Secondary School</h2><p>Mafinga Secondary School site assistant</p></div>',
+        '    <button class="jasiri-smart-close" type="button" aria-label="Close Mafinga Secondary School">&times;</button>',
         '  </header>',
-        '  <div class="mkulima-smart-messages" role="log" aria-live="polite" aria-relevant="additions">',
-        '    <p class="mkulima-smart-message is-assistant">Hi there! I am MkulimaFresh’s website assistant. I can help with information published on this site. What would you like to know?</p>',
+        '  <div class="jasiri-smart-messages" role="log" aria-live="polite" aria-relevant="additions">',
+        '  <p class="jasiri-smart-message is-assistant">Hi there! I am Mafinga Secondary School’ website assistant. I can help with information published on this site. What would you like to know?</p>',
         '  </div>',
-        '  <div class="mkulima-smart-suggestions" aria-label="Suggested questions">',
-        '    <button type="button">What do you make?</button>',
-        '    <button type="button">Where do you serve?</button>',
+        '  <div class="jasiri-smart-suggestions" aria-label="Suggested questions">',
+        '    <button type="button">What subjects are offered?</button>',
+        '    <button type="button">Where is the school located?</button>',
         '    <button type="button">How can I contact you?</button>',
         '  </div>',
-        '  <form class="mkulima-smart-form">',
-        '    <label class="mkulima-smart-sr-only" for="mkulima-smart-question">Ask Mkulima Fresh</label>',
-        '    <input id="mkulima-smart-question" name="question" type="text" maxlength="500" placeholder="Type your question..." autocomplete="off" required>',
+        '  <form class="jasiri-smart-form">',
+        '    <label class="jasiri-smart-sr-only" for="jasiri-smart-question">Ask Mafinga Secondary School</label>',
+        '    <input id="jasiri-smart-question" name="question" type="text" maxlength="500" placeholder="Type your question..." autocomplete="off" required>',
         '    <button type="submit">Send</button>',
         '  </form>',
-        '  <p class="mkulima-smart-note">Answers use information on this website. For details or a quote, <a href="https://wa.me/255784382828?text=Hello%20MkulimaFresh%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">chat with our team on WhatsApp</a>.</p>',
+        '  <p class="jasiri-smart-note">Answers use information on this website. For admissions or other enquiries, <a href="https://wa.me/255764830663?text=Hello%20Mafinga Secondary School%2C%20I%20have%20an%20enquiry." target="_blank" rel="noopener noreferrer">chat with the school on WhatsApp</a>.</p>',
         '</section>',
-        '<button class="mkulima-smart-toggle" type="button" aria-expanded="false" aria-controls="mkulima-smart-panel">Ask Mkulima Fresh</button>'
+        '<button class="jasiri-smart-toggle" type="button" aria-expanded="false" aria-controls="jasiri-smart-panel">Ask Mafinga Secondary School</button>'
     ].join('');
     document.body.appendChild(smartWidget);
 
-    var smartPanel = smartWidget.querySelector('.mkulima-smart-panel');
-    var smartToggle = smartWidget.querySelector('.mkulima-smart-toggle');
-    var smartClose = smartWidget.querySelector('.mkulima-smart-close');
-    var smartForm = smartWidget.querySelector('.mkulima-smart-form');
-    var smartInput = smartWidget.querySelector('#mkulima-smart-question');
-    var smartMessages = smartWidget.querySelector('.mkulima-smart-messages');
+    var smartPanel = smartWidget.querySelector('.jasiri-smart-panel');
+    var smartToggle = smartWidget.querySelector('.jasiri-smart-toggle');
+    var smartClose = smartWidget.querySelector('.jasiri-smart-close');
+    var smartForm = smartWidget.querySelector('.jasiri-smart-form');
+    var smartInput = smartWidget.querySelector('#jasiri-smart-question');
+    var smartMessages = smartWidget.querySelector('.jasiri-smart-messages');
 
     function setSmartOpen(isOpen) {
         smartPanel.hidden = !isOpen;
@@ -895,7 +982,7 @@ if (!document.querySelector('.mkulima-smart')) {
 
     function addSmartMessage(text, sender) {
         var message = document.createElement('p');
-        message.className = 'mkulima-smart-message is-' + sender;
+        message.className = 'jasiri-smart-message is-' + sender;
         message.textContent = text;
         smartMessages.appendChild(message);
         smartMessages.scrollTop = smartMessages.scrollHeight;
@@ -905,59 +992,55 @@ if (!document.querySelector('.mkulima-smart')) {
         var text = question.toLowerCase();
         var replies = [];
         var greeting = /\b(hi|hello|habari|hey|good morning|good afternoon|good evening)\b/.test(text);
-        var asksPrice = /\b(price|prices|cost|how much|quote|quotation|pricing)\b/.test(text);
+        var asksPrice = /\b(fees|fee|cost|how much|admission charge|enrolment cost)\b/.test(text);
         var asksContact = /\b(contact|phone|email|call|whatsapp|reach)\b/.test(text);
         var asksAvailability = /\b(available|availability|in stock|deliver|delivery|shipping|warranty|guarantee|payment|pay online|buy online|order online)\b/.test(text);
         var asksPurchase = /\b(buy|purchase|order|shop|where can i get)\b/.test(text);
-        var asksWoodwork = /\b(furniture|woodwork|wood|decor|décor|timber|residue|off.?cuts|waste)\b/.test(text);
-        var asksBeekeeping = /\b(bee|bees|beehive|beehives|beekeep|apiary|honey)\b/.test(text);
-        var asksBuildings = /\b(prefab|prefabricated|house|building|lodge)\b/.test(text);
-        var asksBiogas = /\b(biogas|bio.?slurry|energy|renewable)\b/.test(text);
-        var asksLocation = /\b(where are you|where is (mkulimafresh|the company)|where do you (operate|serve)|location|located|based|address|office|service area|regions|areas do you serve|in tanzania|iringa|mafinga)\b/.test(text);
-        var asksGeneral = /\b(what is (mkulimafresh|mkulima fresh)|tell me about (mkulimafresh|the company)|who is (mkulimafresh|the company)|what do you do|what does (mkulimafresh|the company) do|what do you make|what do you offer|products|services)\b/.test(text);
+        var asksAcademics = /\b(subject|subjects|academics|curriculum|science|sciences|mathematics|english|kiswahili|form [1-6])\b/.test(text);
+        var asksStudentLife = /\b(sports|sport|club|clubs|activities|leadership|character|citizenship)\b/.test(text);
+        var asksSupport = /\b(admission|admissions|enrol|enrollment|guidance|mentor|mentoring|counselling|counseling|support)\b/.test(text);
+        var asksLocation = /\b(where are you|where is the school|location|located|based|address|office|mafinga|iringa)\b/.test(text);
+        var asksGeneral = /\b(what is the school|tell me about the school|who is the school|what do you offer|academics|student life|secondary school)\b/.test(text);
         var asksWork = /\b(job|jobs|career|careers|employment|skills|partnership|partner)\b/.test(text);
         var asksHours = /\b(opening hours|business hours|closing time|when are you open|what time do you open|are you open|are you closed)\b/.test(text);
         var asksIdentity = /\b(who are you|are you (a )?(real )?(person|human)|are you an ai)\b/.test(text);
 
         if (asksIdentity) {
-            return 'I am MkulimaFresh’s website assistant, not a person. I answer using information published on this site and will let you know when a detail is not listed.';
+            return 'I am Mafinga Secondary School’ website assistant, not a person. I answer using information published on this site and will let you know when a detail is not listed.';
         }
 
         if (asksLocation) {
-            replies.push('MkulimaFresh is based in Mafinga, Iringa.');
+            replies.push('Mafinga Secondary School is based in Mafinga, Iringa, Mafinga, Iringa.');
         }
-        if (asksWoodwork) {
-            replies.push('For woodwork, MkulimaFresh makes custom furniture and wood décor, and adds value to recoverable timber and wood off-cuts.');
+        if (asksAcademics) {
+            replies.push('Mafinga Secondary School offers a balanced secondary curriculum across sciences, mathematics, languages, humanities and practical subjects.');
         }
-        if (asksBeekeeping) {
-            replies.push('MkulimaFresh offers durable beehives, natural honey and other bee products, and supports responsible beekeeping.');
+        if (asksStudentLife) {
+            replies.push('Mafinga Secondary School provides opportunities in sports, clubs and student leadership that build confidence and teamwork.');
         }
-        if (asksBuildings) {
-            replies.push('The website lists prefab houses and farm lodges among MkulimaFresh’s offerings.');
+        if (asksSupport) {
+            replies.push('Mafinga Secondary School provides academic guidance, mentoring and personal support. Contact the school office for admissions information.');
         }
-        if (asksBiogas) {
-            replies.push('MkulimaFresh offers biogas systems and advice about using bio-slurry.');
-        }
-        if (asksGeneral && !asksWoodwork && !asksBeekeeping && !asksBuildings && !asksBiogas) {
-            replies.push('MkulimaFresh is based in Mafinga, Iringa. The website describes custom furniture and wood décor, beehives and honey, prefab houses and farm lodges, biogas systems and bio-slurry advice.');
+        if (asksGeneral && !asksAcademics && !asksStudentLife && !asksSupport) {
+            replies.push('Mafinga Secondary School is a secondary school in Mafinga, Iringa, committed to quality learning, character and student development.');
         }
         if (asksPrice) {
-            replies.push('I do not see prices listed on the website, so I cannot give you an accurate figure. For a quote, call 0784382828 or email mkulimafresh@gmail.com.');
+            replies.push('I do not see fee details listed on the website, so I cannot give you an accurate figure. Please call 0764830663 or WhatsApp 0764830663.');
         }
         if (asksAvailability) {
-            replies.push('The website does not specify current stock or availability, delivery, payment or warranty details. Please contact the team to confirm: call 0784382828 or email mkulimafresh@gmail.com.');
+            replies.push('The website does not specify current stock or availability, delivery or payment details. Please call 0764830663 or WhatsApp 0764830663 to confirm.');
         }
         if (asksPurchase) {
-            replies.push('The website does not explain how to place an order or make a purchase. Contact the team at 0784382828 or mkulimafresh@gmail.com to ask about the product you need.');
+            replies.push('To place an order or request availability, call 0764830663 or WhatsApp 0764830663.');
         }
         if (asksHours) {
-            replies.push('I do not see business hours listed on the website. You can call 0784382828 or email mkulimafresh@gmail.com to check with the team.');
+            replies.push('I do not see business hours listed on the website. You can call 0764830663 or WhatsApp 0764830663 to check with the team.');
         }
         if (asksWork) {
-            replies.push('The website mentions employment and skills opportunities and welcomes partnership enquiries. You can reach the team at 0784382828 or mkulimafresh@gmail.com.');
+            replies.push('Mafinga Secondary School welcomes admissions, academic and community partnership enquiries. Call 0764830663 or WhatsApp 0764830663.');
         }
         if (asksContact && !asksPrice && !asksAvailability && !asksPurchase && !asksHours && !asksWork) {
-            replies.push('You can contact MkulimaFresh at 0784382828 or mkulimafresh@gmail.com. There is also a WhatsApp link below.');
+            replies.push('You can email info@mafingasecschool, call 0764830663 or WhatsApp 0764830663.');
         }
         if (greeting && replies.length) {
             replies.unshift('Hello! ');
@@ -966,12 +1049,12 @@ if (!document.querySelector('.mkulima-smart')) {
             return replies.join(' ');
         }
         if (/^(hi|hello|habari|hey|good morning|good afternoon|good evening)[\s,.!?]*$/.test(text)) {
-            return 'Hello! I can help with information about MkulimaFresh’s products, services, location and contact details. What would you like to know?';
+            return 'Hello! I can help with Mafinga Secondary School academics, admissions, student life and contact details. What would you like to know?';
         }
         if (/^(thank you|thanks|appreciate it)[\s,.!?]*$/.test(text)) {
             return 'You are welcome! Let me know if you have another question about the information on this site.';
         }
-        return 'I do not see that detail on this website, so I do not want to guess. I can help with furniture and woodwork, beekeeping and honey, prefab buildings, biogas, service areas or contact details. You can also reach the team at 0784382828 or mkulimafresh@gmail.com.';
+        return 'I do not see that detail on this website, so I do not want to guess. I can help with academics, admissions, student support, student life or contact details. Call 0764830663 or WhatsApp 0764830663.';
     }
 
     smartToggle.addEventListener('click', function() {
@@ -981,7 +1064,7 @@ if (!document.querySelector('.mkulima-smart')) {
         setSmartOpen(false);
     });
     smartWidget.addEventListener('click', function(event) {
-        var suggestion = event.target.closest('.mkulima-smart-suggestions button');
+        var suggestion = event.target.closest('.jasiri-smart-suggestions button');
         if (suggestion) {
             smartInput.value = suggestion.textContent;
             smartForm.requestSubmit();
