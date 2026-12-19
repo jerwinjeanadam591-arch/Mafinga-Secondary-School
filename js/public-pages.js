@@ -63,15 +63,15 @@ if (footerHost) {
 }
 
 var pageHeaderImages = {
-    'administration.html': 'images/Riverside Secondary School Campus.png',
+    'administration.html': 'images/Secondary School Campus.png',
     'admissions.html': 'images/Students Walking in Front of School.png',
     'calendar.html': 'images/Dream Big, Learn Together.png',
     'news.html': 'images/Tanzanian School Life in Four Scenes.png',
     'gallery.html': 'images/Tanzanian School Life in Four Scenes (Edited).png',
-    'library.html': 'images/Riverside Secondary School Classroom.png',
-    'facilities.html': 'images/Riverside Secondary Science Lab-1.png',
-    'downloads.html': 'images/Riverside Secondary Computer Lab-2.png',
-    'alumni.html': 'images/Riverside Secondary School Students.png',
+    'library.html': 'images/Secondary School Classroom.png',
+    'facilities.html': 'images/Secondary School Science Lab.png',
+    'downloads.html': 'images/School Computer Lab.png',
+    'alumni.html': 'images/Secondary School Students.png',
     'faq.html': 'images/Tanzanian School Life in Four Scenes (Edited 2).png',
     'privacy.html': 'images/Welcoming Modern School Campus.png'
 };
